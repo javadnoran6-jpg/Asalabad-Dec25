@@ -1,0 +1,111 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private per-user game and profile document owned by the signed-in user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Public Persian display name." },
+        "bio": { "type": "string", "description": "Short user bio." },
+        "statusText": { "type": "string", "description": "Short status line." },
+        "avatarId": { "type": "integer", "description": "Preset avatar index 0..9." },
+        "coins": { "type": "integer", "description": "Virtual coins balance." },
+        "diamonds": { "type": "integer", "description": "Virtual diamonds balance." },
+        "hearts": { "type": "integer", "description": "Received hearts count." },
+        "stars": { "type": "integer", "description": "Stars count." },
+        "xp": { "type": "integer", "description": "Experience points." },
+        "level": { "type": "integer", "description": "Player level." },
+        "equippedFrameId": { "type": "string", "description": "Equipped avatar frame/outfit key." },
+        "equippedCrownId": { "type": "string", "description": "Equipped crown key." },
+        "equippedBubbleId": { "type": "string", "description": "Equipped chat bubble style key." },
+        "equippedBgId": { "type": "string", "description": "Equipped profile background key." },
+        "soundEnabled": { "type": "boolean", "description": "Whether game SFX are enabled." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set on creation via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set on update via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "avatarId", "coins", "diamonds", "hearts", "stars", "xp", "level", "createdAt", "updatedAt"]
+    },
+    "ChatRoom": {
+      "title": "ChatRoom",
+      "description": "Shared online public chat room or community group.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Group or room name." },
+        "subtitle": { "type": "string", "description": "Short room description." },
+        "category": { "type": "string", "description": "Room category label." },
+        "themeKey": { "type": "string", "description": "Theme palette key." },
+        "creatorId": { "type": "string", "description": "UID of the creator." },
+        "publicRoom": { "type": "boolean", "description": "Whether the room is visible to all signed-in users." },
+        "memberCount": { "type": "integer", "description": "Displayed member count." },
+        "starsScore": { "type": "integer", "description": "Monthly group score." },
+        "avatarId": { "type": "integer", "description": "Group avatar preset index." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["name", "subtitle", "category", "themeKey", "creatorId", "publicRoom", "memberCount", "starsScore", "avatarId", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Real-time message inside an online chat room.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string", "description": "Parent chat room ID." },
+        "roomPublic": { "type": "boolean", "description": "Denormalized public flag matching parent room." },
+        "senderId": { "type": "string", "description": "Firebase Auth UID of the sender." },
+        "senderName": { "type": "string", "description": "Sender display name." },
+        "senderAvatarId": { "type": "integer", "description": "Sender preset avatar index." },
+        "senderRole": { "type": "string", "description": "Short badge label." },
+        "verified": { "type": "boolean", "description": "Display badge flag." },
+        "text": { "type": "string", "description": "Message text body." },
+        "replyToSender": { "type": "string", "description": "Optional quoted sender name." },
+        "replyToText": { "type": "string", "description": "Optional quoted message snippet." },
+        "bubbleStyle": { "type": "string", "description": "Chat bubble style key." },
+        "heartCount": { "type": "integer", "description": "Like/heart counter." },
+        "reactionEmoji": { "type": "string", "description": "Latest reaction emoji." },
+        "gift": { "type": "boolean", "description": "Whether message is a virtual gift." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["roomId", "roomPublic", "senderId", "senderName", "senderAvatarId", "text", "bubbleStyle", "heartCount", "gift", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public player ranking summary without PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of player." },
+        "listed": { "type": "boolean", "description": "Always true for ranked entries." },
+        "displayName": { "type": "string", "description": "Player display name." },
+        "avatarId": { "type": "integer", "description": "Preset avatar index." },
+        "role": { "type": "string", "description": "Short rank title." },
+        "xpScore": { "type": "integer", "description": "Total XP score." },
+        "coinsScore": { "type": "integer", "description": "Coins score." },
+        "diamondsScore": { "type": "integer", "description": "Diamonds score." },
+        "frameKey": { "type": "string", "description": "Equipped avatar frame key." },
+        "crownKey": { "type": "string", "description": "Equipped crown key." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "listed", "displayName", "avatarId", "xpScore", "coinsScore", "diamondsScore", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and virtual economy state."
+    },
+    "/chat_rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/ChatRoom" },
+      "description": "Online public chat rooms and community groups."
+    },
+    "/chat_rooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Real-time messages inside each online chat room."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public leaderboard ranking documents keyed by player UID."
+    }
+  }
+}

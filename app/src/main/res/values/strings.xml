@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">عسل‌آباد</string>
+    <string name="cd_back">بازگشت</string>
+    <string name="cd_crown">تاج سلطنتی</string>
+    <string name="cd_avatar">تصویر کاربر</string>
+    <string name="cd_send">ارسال پیام</string>
+    <string name="cd_close">بستن</string>
+</resources>

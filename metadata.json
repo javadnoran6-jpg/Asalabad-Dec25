@@ -1,0 +1,6 @@
+{
+  "name": "عسل‌آباد",
+  "description": "دنیای فانتزی چت آنلاین، گروه‌های دوستانه و بازی‌های هیجان‌انگیز فارسی با طراحی صورتی، بنفش، آبی آسمانی و طلایی",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

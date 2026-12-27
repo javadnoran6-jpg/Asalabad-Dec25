@@ -1,0 +1,196 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 240)) &&
+             (!('statusText' in data) || (data.statusText is string && data.statusText.size() <= 80)) &&
+             data.avatarId is int && data.avatarId >= 0 && data.avatarId <= 20 &&
+             data.coins is int && data.coins >= 0 && data.coins <= 1000000 &&
+             data.diamonds is int && data.diamonds >= 0 && data.diamonds <= 100000 &&
+             data.hearts is int && data.hearts >= 0 && data.hearts <= 1000000 &&
+             data.stars is int && data.stars >= 0 && data.stars <= 1000000 &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             data.level is int && data.level >= 1 && data.level <= 500 &&
+             (!('equippedFrameId' in data) || (data.equippedFrameId is string && data.equippedFrameId.size() <= 40)) &&
+             (!('equippedCrownId' in data) || (data.equippedCrownId is string && data.equippedCrownId.size() <= 40)) &&
+             (!('equippedBubbleId' in data) || (data.equippedBubbleId is string && data.equippedBubbleId.size() <= 40)) &&
+             (!('equippedBgId' in data) || (data.equippedBgId is string && data.equippedBgId.size() <= 40)) &&
+             (!('soundEnabled' in data) || data.soundEnabled is bool);
+    }
+
+    function isValidChatRoom(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.subtitle is string && data.subtitle.size() <= 160 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 30 &&
+             data.themeKey is string && data.themeKey.size() >= 1 && data.themeKey.size() <= 20 &&
+             data.creatorId is string && data.creatorId.size() >= 1 && data.creatorId.size() <= 128 &&
+             data.publicRoom is bool &&
+             data.memberCount is int && data.memberCount >= 0 && data.memberCount <= 1000000 &&
+             data.starsScore is int && data.starsScore >= 0 && data.starsScore <= 10000000 &&
+             data.avatarId is int && data.avatarId >= 0 && data.avatarId <= 20;
+    }
+
+    function isValidChatMessage(data, roomId) {
+      return data.roomId is string && data.roomId == roomId &&
+             data.roomPublic is bool && data.roomPublic == true &&
+             data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 40 &&
+             data.senderAvatarId is int && data.senderAvatarId >= 0 && data.senderAvatarId <= 20 &&
+             (!('senderRole' in data) || (data.senderRole is string && data.senderRole.size() <= 30)) &&
+             (!('verified' in data) || data.verified is bool) &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 500 &&
+             (!('replyToSender' in data) || (data.replyToSender is string && data.replyToSender.size() <= 40)) &&
+             (!('replyToText' in data) || (data.replyToText is string && data.replyToText.size() <= 160)) &&
+             data.bubbleStyle is string && data.bubbleStyle.size() >= 1 && data.bubbleStyle.size() <= 24 &&
+             data.heartCount is int && data.heartCount >= 0 && data.heartCount <= 1000000 &&
+             (!('reactionEmoji' in data) || (data.reactionEmoji is string && data.reactionEmoji.size() <= 16)) &&
+             data.gift is bool;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.listed is bool && data.listed == true &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.avatarId is int && data.avatarId >= 0 && data.avatarId <= 20 &&
+             (!('role' in data) || (data.role is string && data.role.size() <= 30)) &&
+             data.xpScore is int && data.xpScore >= 0 && data.xpScore <= 10000000 &&
+             data.coinsScore is int && data.coinsScore >= 0 && data.coinsScore <= 1000000 &&
+             data.diamondsScore is int && data.diamondsScore >= 0 && data.diamondsScore <= 100000 &&
+             (!('frameKey' in data) || (data.frameKey is string && data.frameKey.size() <= 40)) &&
+             (!('crownKey' in data) || (data.crownKey is string && data.crownKey.size() <= 40));
+    }
+
+    // 1. Private user profile (owner-only isolation)
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'avatarId', 'coins', 'diamonds', 'hearts', 'stars', 'xp', 'level', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'bio', 'statusText', 'avatarId', 'coins', 'diamonds', 'hearts', 'stars', 'xp', 'level', 'equippedFrameId', 'equippedCrownId', 'equippedBubbleId', 'equippedBgId', 'soundEnabled', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bio', 'statusText', 'avatarId', 'coins', 'diamonds', 'hearts', 'stars', 'xp', 'level', 'equippedFrameId', 'equippedCrownId', 'equippedBubbleId', 'equippedBgId', 'soundEnabled', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // 2. Shared online chat rooms & community groups
+    match /chat_rooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId) && (existing().publicRoom == true || existing().creatorId == request.auth.uid);
+      allow list: if isSignedIn() && existing().publicRoom == true;
+      allow create: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       isValidChatRoom(incoming()) &&
+                       incoming().creatorId == request.auth.uid &&
+                       incoming().keys().hasAll(['name', 'subtitle', 'category', 'themeKey', 'creatorId', 'publicRoom', 'memberCount', 'starsScore', 'avatarId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'subtitle', 'category', 'themeKey', 'creatorId', 'publicRoom', 'memberCount', 'starsScore', 'avatarId', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+      allow update: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       isValidChatRoom(incoming()) &&
+                       incoming().creatorId == existing().creatorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       (
+                         (existing().publicRoom == true &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberCount', 'starsScore', 'updatedAt']) &&
+                          incoming().memberCount <= existing().memberCount + 1 &&
+                          incoming().memberCount >= existing().memberCount - 1 &&
+                          incoming().starsScore <= existing().starsScore + 50 &&
+                          incoming().starsScore >= existing().starsScore) ||
+                         (existing().creatorId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'subtitle', 'category', 'themeKey', 'avatarId', 'updatedAt']))
+                       );
+      allow delete: if isSignedIn() && isValidId(roomId) && existing().creatorId == request.auth.uid;
+
+      // 3. Real-time room messages (denormalized roomPublic avoids parent get() in list)
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(messageId) && existing().roomPublic == true;
+        allow list: if isSignedIn() && existing().roomPublic == true;
+        allow create: if isSignedIn() &&
+                         isValidId(roomId) &&
+                         isValidId(messageId) &&
+                         isValidChatMessage(incoming(), roomId) &&
+                         incoming().senderId == request.auth.uid &&
+                         incoming().heartCount == 0 &&
+                         incoming().keys().hasAll(['roomId', 'roomPublic', 'senderId', 'senderName', 'senderAvatarId', 'text', 'bubbleStyle', 'heartCount', 'gift', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['roomId', 'roomPublic', 'senderId', 'senderName', 'senderAvatarId', 'senderRole', 'verified', 'text', 'replyToSender', 'replyToText', 'bubbleStyle', 'heartCount', 'reactionEmoji', 'gift', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         exists(/databases/$(database)/documents/chat_rooms/$(roomId));
+        allow update: if isSignedIn() &&
+                         isValidId(roomId) &&
+                         isValidId(messageId) &&
+                         isValidChatMessage(incoming(), roomId) &&
+                         incoming().roomId == existing().roomId &&
+                         incoming().roomPublic == existing().roomPublic &&
+                         incoming().senderId == existing().senderId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['heartCount', 'reactionEmoji', 'updatedAt']) &&
+                         incoming().heartCount <= existing().heartCount + 1 &&
+                         incoming().heartCount >= existing().heartCount;
+        allow delete: if isSignedIn() && isValidId(roomId) && isValidId(messageId) && existing().senderId == request.auth.uid;
+      }
+    }
+
+    // 4. Public leaderboard ranking entries (no PII)
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && existing().listed == true;
+      allow list: if isSignedIn() && existing().listed == true;
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       incoming().keys().hasAll(['userId', 'listed', 'displayName', 'avatarId', 'xpScore', 'coinsScore', 'diamondsScore', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'listed', 'displayName', 'avatarId', 'role', 'xpScore', 'coinsScore', 'diamondsScore', 'frameKey', 'crownKey', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['listed', 'displayName', 'avatarId', 'role', 'xpScore', 'coinsScore', 'diamondsScore', 'frameKey', 'crownKey', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+  }
+}
